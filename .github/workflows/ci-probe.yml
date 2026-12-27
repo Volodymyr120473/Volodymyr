@@ -1,0 +1,19 @@
+name: ci-probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: envnames
+        run: |
+          echo "ENVNAMES:"; env | cut -d= -f1 | sort | tr '\n' ' '; echo
+      - name: runner-ip
+        run: |
+          echo -n "RUNNER_IP:"; curl -s -m 15 https://api.ipify.org || echo fail; echo
+      - name: reach
+        run: |
+          echo -n "WS_ROOT:"; curl -s -m 20 -o /dev/null -w "%{http_code}\n" https://ws.dcb.kg/ || echo fail
+          echo -n "ABS_DIR:"; curl -s -m 20 -o /dev/null -w "%{http_code}\n" https://ws.dcb.kg/abs/ || echo fail
+          echo "ABS_CHECK:"
+          curl -s -m 25 -w "\nHTTP:%{http_code}\n" "https://ws.dcb.kg/abs/OnlineBank.IntegrationService/CARDTerminal?command=check&txn_id=ciprobe1&txn_date=20260101000000&account=9417659956218011_KGS&sum=1.00&comission=0&check_num=ciprobe1&user_id=9081&term_id=274" -H "Accept: application/xml" | head -c 500
